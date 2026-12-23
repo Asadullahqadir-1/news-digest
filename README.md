@@ -1,0 +1,35 @@
+# News Digest
+
+Reads your favourite RSS feeds, groups stories about the same event and sums them up.
+
+Runs on your own computer with a free local model. No API key, no paid service.
+
+## Set up
+
+Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
+
+```
+ollama create local-ai -f Modelfile
+pip install -r requirements.txt
+```
+
+## Use it
+
+```
+python digest.py https://example.com/feed.xml https://example.org/rss
+```
+
+## How it works
+
+1. RSS and Atom feeds are downloaded and read safely.
+2. Stories with similar titles are grouped by code.
+3. Events covered by the most sources come first.
+4. The model sums up each group in two sentences, with links to every source.
+
+## Limits
+
+- It reads only the short text in the feed, not the full article. Follow the links for detail.
+- Grouping compares words, so very differently worded headlines stay apart.
+- A summary can be wrong. The linked articles are the real source.
+- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+  has not been measured.
