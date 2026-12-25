@@ -16,8 +16,10 @@ pip install -r requirements.txt
 ## Use it
 
 ```
-python digest.py https://example.com/feed.xml https://example.org/rss
+python digest.py https://example.com/feed.xml https://example.org/rss --hours 24
 ```
+
+`--hours` is optional. It leaves out older stories. A story without a date is kept.
 
 ## How it works
 

@@ -1,8 +1,11 @@
-"""Usage: python digest.py https://example.com/feed.xml [more feeds ...]"""
+"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24]"""
+import argparse
 import html
 import re
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 import httpx
@@ -20,6 +23,24 @@ class Story:
     link: str
     text: str
     source: str
+    published: datetime | None = None
+
+
+def when(text: str | None) -> datetime | None:
+    """Read an RSS or Atom date. Returns None if there is none, or if it cannot be understood."""
+    text = (text or "").strip()
+    for read in (datetime.fromisoformat, parsedate_to_datetime):
+        try:
+            time = read(text)
+            return time if time.tzinfo else time.replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def recent(stories: list["Story"], hours: float, now: datetime) -> list["Story"]:
+    """Leave out older stories. One without a date stays, because its age is unknown."""
+    return [s for s in stories if s.published is None or s.published >= now - timedelta(hours=hours)]
 
 
 def clean(text: str) -> str:
@@ -43,7 +64,8 @@ def parse(xml: bytes, source: str) -> list[Story]:
         title, link = clean(fields.get("title")), (fields.get("link") or "").strip()
         if title and urlsplit(link).scheme in ("http", "https"):
             text = clean(fields.get("description") or fields.get("summary") or fields.get("content"))
-            stories.append(Story(title, link, text[:600], source))
+            published = when(fields.get("pubDate") or fields.get("published") or fields.get("updated") or fields.get("date"))
+            stories.append(Story(title, link, text[:600], source, published))
     return stories
 
 
@@ -85,14 +107,18 @@ def summarise(stories: list[Story]) -> str:
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
+    options = argparse.ArgumentParser(description="Sum up the news from RSS and Atom feeds.")
+    options.add_argument("feeds", nargs="+")
+    options.add_argument("--hours", type=float, help="only stories from the last so many hours")
+    args = options.parse_args()
     stories = []
-    for url in sys.argv[1:]:
+    for url in args.feeds:
         try:
             stories += fetch(url)[:30]
         except (httpx.HTTPError, httpx.InvalidURL, ElementTree.ParseError, ValueError) as e:
             print(f"Skipped {url}: {e}", file=sys.stderr)
+    if args.hours is not None:
+        stories = recent(stories, args.hours, datetime.now(timezone.utc))
     if not stories:
         raise ValueError("No stories were found.")
     for g in group(stories)[:10]:

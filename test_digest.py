@@ -1,6 +1,8 @@
+from datetime import datetime, timezone
+
 import pytest
 
-from digest import Story, group, parse
+from digest import Story, group, parse, recent, when
 
 RSS = b"""<rss><channel><title>Feed</title>
 <item><title>Rain &amp;amp; wind</title><link>https://a.example/1</link><description>&lt;b&gt;Heavy&lt;/b&gt; rain</description></item>
@@ -32,3 +34,21 @@ def test_same_event_is_grouped_and_widely_covered_comes_first():
 
 def test_one_link_is_counted_once():
     assert len(group([story("Same title here", link="https://x"), story("Same title here", link="https://x")])[0]) == 1
+
+
+@pytest.mark.parametrize("text", ["Sat, 26 Dec 2026 05:00:00 +0500", "2026-12-26T00:00:00Z", " 2026-12-26T05:00:00+05:00 ",
+                                  "2026-12-26T00:00:00"])
+def test_both_kinds_of_date(text):
+    assert when(text) == datetime(2026, 12, 26, tzinfo=timezone.utc)
+
+
+def test_date_that_makes_no_sense_is_ignored():
+    assert [when(t) for t in (None, "", "yesterday", "Sat, 99 Dec 2026 05:00:00 +0500")] == [None] * 4
+
+
+def test_only_recent_stories():
+    feed = b"""<rss><item><title>Old</title><link>https://a.example/1</link><pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate></item>
+    <item><title>New</title><link>https://a.example/2</link><pubDate>Fri, 25 Dec 2026 20:00:00 GMT</pubDate></item>
+    <item><title>Undated</title><link>https://a.example/3</link></item></rss>"""
+    kept = recent(parse(feed, "a"), 24, datetime(2026, 12, 26, tzinfo=timezone.utc))
+    assert [s.title for s in kept] == ["New", "Undated"]
