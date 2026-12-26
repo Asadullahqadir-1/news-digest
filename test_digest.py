@@ -74,3 +74,14 @@ def test_feeds_can_come_from_a_file(tmp_path, monkeypatch, capsys):
     digest.main()
     assert asked == ["https://a.example/rss", "https://b.example/rss"]
     assert "2 reports" in capsys.readouterr().out
+
+
+def test_the_digest_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(digest, "fetch", lambda url: [story("Rain in Lahore"), story("Chess final tonight")])
+    monkeypatch.setattr(digest, "summarise", lambda stories: "\u0628\u0627\u0631\u0634")
+    output = tmp_path / "today.md"
+    monkeypatch.setattr(sys, "argv", ["digest.py", "https://a.example/rss", "--save", str(output)])
+    digest.main()
+    assert output.read_text(encoding="utf-8").count("\u0628\u0627\u0631\u0634") == 2
+    with pytest.raises(ValueError, match="already exists"):
+        digest.main()

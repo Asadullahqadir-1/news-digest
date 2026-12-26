@@ -19,6 +19,8 @@ pip install -r requirements.txt
 python digest.py https://example.com/feed.xml https://example.org/rss --hours 24
 ```
 
+Add `--save today.md` to keep the digest in a new file.
+
 `--hours` is optional. It leaves out older stories. A story without a date is kept.
 
 To use the same feeds every day, put them in a file, one on each line, and run
