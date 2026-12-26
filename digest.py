@@ -1,4 +1,4 @@
-"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24]
+"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24] [--about cricket]
        python digest.py https://example.com/feed.xml --list      only the headlines, no model needed
        python digest.py @feeds.txt         reads the addresses from a file, one on each line"""
 import argparse
@@ -111,6 +111,15 @@ def group(stories: list[Story], similar: float = 0.35) -> list[list[Story]]:
     return sorted(groups, key=lambda g: -len({s.source for s in g}))
 
 
+def about(stories: list[Story], words: str) -> list[Story]:
+    """Stories that mention at least one of the words, as whole words. Commas separate them: "cricket, Lahore Qalandars"."""
+    wanted = [re.escape(" ".join(w.split())) for w in words.split(",") if w.strip()]
+    if not wanted:
+        raise ValueError("--about needs at least one word.")
+    pattern = re.compile(rf"(?<!\w)(?:{'|'.join(wanted)})(?!\w)", re.IGNORECASE)
+    return [s for s in stories if pattern.search(f"{s.title}\n{s.text}")]
+
+
 def summarise(stories: list[Story]) -> str:
     listing = "\n\n".join(f"{s.source}: {s.title}\n{s.text}" for s in stories)
     return ask("Sum up these reports of one event in two neutral sentences. Use only what they say, and point out any "
@@ -127,6 +136,7 @@ def main():
     options = FeedParser(description="Sum up the news from RSS and Atom feeds.", fromfile_prefix_chars="@")
     options.add_argument("feeds", nargs="+")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
+    options.add_argument("--about", help="only stories with one of these words, separated by commas")
     options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
@@ -140,6 +150,8 @@ def main():
             print(f"Skipped {url}: {e}", file=sys.stderr)
     if args.hours is not None:
         stories = recent(stories, args.hours, datetime.now(timezone.utc))
+    if args.about is not None:
+        stories = about(stories, args.about)
     if not stories:
         raise ValueError("No stories were found.")
     for g in group(stories)[:10]:

@@ -18,6 +18,7 @@ pip install -r requirements.txt
 ```
 python digest.py https://example.com/feed.xml https://example.org/rss --hours 24
 python digest.py https://example.com/feed.xml --list          # headlines only, no model needed
+python digest.py https://example.com/feed.xml --about "cricket, Lahore"
 ```
 
 Add `--save today.md` to keep the digest in a new file.

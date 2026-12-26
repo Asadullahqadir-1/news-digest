@@ -94,3 +94,10 @@ def test_headlines_only_needs_no_model(monkeypatch, capsys):
     digest.main()
     out = capsys.readouterr().out
     assert out.count("## Rain in Lahore") == 1 and out.count("\n- ") == 2
+
+
+def test_about_keeps_whole_words_only():
+    stories = [story("Cricket final tonight"), story("Crickets are noisy"), story("Lahore  weather")]
+    assert [s.title for s in digest.about(stories, "cricket, LAHORE")] == ["Cricket final tonight", "Lahore  weather"]
+    with pytest.raises(ValueError, match="at least one word"):
+        digest.about(stories, " , ")
