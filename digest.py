@@ -1,4 +1,5 @@
 """Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24]
+       python digest.py https://example.com/feed.xml --list      only the headlines, no model needed
        python digest.py @feeds.txt         reads the addresses from a file, one on each line"""
 import argparse
 import html
@@ -126,6 +127,7 @@ def main():
     options = FeedParser(description="Sum up the news from RSS and Atom feeds.", fromfile_prefix_chars="@")
     options.add_argument("feeds", nargs="+")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
+    options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
     if args.save and args.save.exists():
@@ -141,7 +143,7 @@ def main():
     if not stories:
         raise ValueError("No stories were found.")
     for g in group(stories)[:10]:
-        text = f"## {g[0].title}\n\n{summarise(g)}\n\n" + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
+        text = f"## {g[0].title}\n\n" + ("" if args.list else f"{summarise(g)}\n\n") + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
         print(text)
         if args.save:  # after every story, so stopping early keeps the finished ones
             with args.save.open("a", encoding="utf-8") as file:

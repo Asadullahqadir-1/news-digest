@@ -85,3 +85,12 @@ def test_the_digest_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch):
     assert output.read_text(encoding="utf-8").count("\u0628\u0627\u0631\u0634") == 2
     with pytest.raises(ValueError, match="already exists"):
         digest.main()
+
+
+def test_headlines_only_needs_no_model(monkeypatch, capsys):
+    monkeypatch.setattr(digest, "fetch", lambda url: [story("Rain in Lahore", url[8])])
+    monkeypatch.setattr(digest, "summarise", lambda stories: pytest.fail("the model should not be called"))
+    monkeypatch.setattr(sys, "argv", ["digest.py", "https://a.example/rss", "https://b.example/rss", "--list"])
+    digest.main()
+    out = capsys.readouterr().out
+    assert out.count("## Rain in Lahore") == 1 and out.count("\n- ") == 2
