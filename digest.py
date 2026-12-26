@@ -7,6 +7,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -125,7 +126,10 @@ def main():
     options = FeedParser(description="Sum up the news from RSS and Atom feeds.", fromfile_prefix_chars="@")
     options.add_argument("feeds", nargs="+")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
+    options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
+    if args.save and args.save.exists():
+        raise ValueError(f"{args.save} already exists. Choose another name.")
     stories = []
     for url in args.feeds:
         try:
@@ -137,8 +141,11 @@ def main():
     if not stories:
         raise ValueError("No stories were found.")
     for g in group(stories)[:10]:
-        print(f"## {g[0].title}\n\n{summarise(g)}\n")
-        print("\n".join(f"- {s.source}: {s.link}" for s in g) + "\n")
+        text = f"## {g[0].title}\n\n{summarise(g)}\n\n" + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
+        print(text)
+        if args.save:  # after every story, so stopping early keeps the finished ones
+            with args.save.open("a", encoding="utf-8") as file:
+                file.write(text + "\n")
 
 
 if __name__ == "__main__":
