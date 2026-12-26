@@ -21,6 +21,9 @@ python digest.py https://example.com/feed.xml https://example.org/rss --hours 24
 
 `--hours` is optional. It leaves out older stories. A story without a date is kept.
 
+To use the same feeds every day, put them in a file, one on each line, and run
+`python digest.py @feeds.txt`. Lines that start with `#` are notes. In PowerShell, write `"@feeds.txt"`.
+
 ## How it works
 
 1. RSS and Atom feeds are downloaded and read safely.

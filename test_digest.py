@@ -1,7 +1,9 @@
+import sys
 from datetime import datetime, timezone
 
 import pytest
 
+import digest
 from digest import Story, group, parse, plain_link, recent, when
 
 RSS = b"""<rss><channel><title>Feed</title>
@@ -61,3 +63,14 @@ def test_only_recent_stories():
 ])
 def test_tracking_codes_are_removed(link, plain):
     assert plain_link(link) == plain
+
+
+def test_feeds_can_come_from_a_file(tmp_path, monkeypatch, capsys):
+    (tmp_path / "feeds.txt").write_text("# my feeds\nhttps://a.example/rss\n\n  https://b.example/rss  \n")
+    asked = []
+    monkeypatch.setattr(digest, "fetch", lambda url: asked.append(url) or [story("Rain in Lahore", url[8])])
+    monkeypatch.setattr(digest, "summarise", lambda stories: f"{len(stories)} reports")
+    monkeypatch.setattr(sys, "argv", ["digest.py", f"@{tmp_path / 'feeds.txt'}"])
+    digest.main()
+    assert asked == ["https://a.example/rss", "https://b.example/rss"]
+    assert "2 reports" in capsys.readouterr().out
