@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from digest import Story, group, parse, recent, when
+from digest import Story, group, parse, plain_link, recent, when
 
 RSS = b"""<rss><channel><title>Feed</title>
 <item><title>Rain &amp;amp; wind</title><link>https://a.example/1</link><description>&lt;b&gt;Heavy&lt;/b&gt; rain</description></item>
@@ -52,3 +52,12 @@ def test_only_recent_stories():
     <item><title>Undated</title><link>https://a.example/3</link></item></rss>"""
     kept = recent(parse(feed, "a"), 24, datetime(2026, 12, 26, tzinfo=timezone.utc))
     assert [s.title for s in kept] == ["New", "Undated"]
+
+
+@pytest.mark.parametrize("link, plain", [
+    ("https://A.example/news?utm_source=rss&id=7&fbclid=x#top", "https://a.example/news?id=7"),
+    ("https://a.example/news?utm_medium=feed", "https://a.example/news"),
+    ("https://a.example/s?q=a%20b&empty=", "https://a.example/s?q=a+b&empty="),
+])
+def test_tracking_codes_are_removed(link, plain):
+    assert plain_link(link) == plain

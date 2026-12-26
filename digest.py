@@ -6,7 +6,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from defusedxml import ElementTree
@@ -24,6 +24,14 @@ class Story:
     text: str
     source: str
     published: datetime | None = None
+
+
+def plain_link(link: str) -> str:
+    """Remove tracking codes and the part after #, so that one article always has one address."""
+    parts = urlsplit(link)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+             if not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid", "cmpid")]
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, urlencode(query), ""))
 
 
 def when(text: str | None) -> datetime | None:
@@ -65,7 +73,7 @@ def parse(xml: bytes, source: str) -> list[Story]:
         if title and urlsplit(link).scheme in ("http", "https"):
             text = clean(fields.get("description") or fields.get("summary") or fields.get("content"))
             published = when(fields.get("pubDate") or fields.get("published") or fields.get("updated") or fields.get("date"))
-            stories.append(Story(title, link, text[:600], source, published))
+            stories.append(Story(title, plain_link(link), text[:600], source, published))
     return stories
 
 
