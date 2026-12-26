@@ -101,3 +101,18 @@ def test_about_keeps_whole_words_only():
     assert [s.title for s in digest.about(stories, "cricket, LAHORE")] == ["Cricket final tonight", "Lahore  weather"]
     with pytest.raises(ValueError, match="at least one word"):
         digest.about(stories, " , ")
+
+
+def test_new_leaves_out_what_was_shown_before(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    today = [story("Rain in Lahore")]
+    monkeypatch.setattr(digest, "fetch", lambda url: list(today))
+    monkeypatch.setattr(sys, "argv", ["digest.py", "https://a.example/rss", "--list", "--new"])
+    digest.main()
+    today.append(story("Chess final tonight"))
+    capsys.readouterr()
+    digest.main()
+    out = capsys.readouterr().out
+    assert "Chess" in out and "Rain" not in out
+    with pytest.raises(ValueError, match="No stories"):
+        digest.main()

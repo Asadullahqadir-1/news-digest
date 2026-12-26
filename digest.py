@@ -1,8 +1,9 @@
-"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24] [--about cricket]
+"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24] [--about cricket] [--new]
        python digest.py https://example.com/feed.xml --list      only the headlines, no model needed
        python digest.py @feeds.txt         reads the addresses from a file, one on each line"""
 import argparse
 import html
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from llm import ask, run_cli
 
 MAX_BYTES = 5_000_000
 STOP = set("a an the of to in on for and or is are was were as at by with from its it that this after over new says".split())
+SEEN = Path("seen.json")
 
 
 @dataclass
@@ -120,6 +122,13 @@ def about(stories: list[Story], words: str) -> list[Story]:
     return [s for s in stories if pattern.search(f"{s.title}\n{s.text}")]
 
 
+def read_seen(path: Path) -> list[str]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return []  # missing or damaged: the worst that can happen is seeing a story twice
+
+
 def summarise(stories: list[Story]) -> str:
     listing = "\n\n".join(f"{s.source}: {s.title}\n{s.text}" for s in stories)
     return ask("Sum up these reports of one event in two neutral sentences. Use only what they say, and point out any "
@@ -137,6 +146,7 @@ def main():
     options.add_argument("feeds", nargs="+")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
     options.add_argument("--about", help="only stories with one of these words, separated by commas")
+    options.add_argument("--new", action="store_true", help="leave out stories that an earlier --new showed")
     options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
@@ -152,11 +162,16 @@ def main():
         stories = recent(stories, args.hours, datetime.now(timezone.utc))
     if args.about is not None:
         stories = about(stories, args.about)
+    seen = read_seen(SEEN) if args.new else []
+    stories = [s for s in stories if s.link not in seen]
     if not stories:
         raise ValueError("No stories were found.")
     for g in group(stories)[:10]:
         text = f"## {g[0].title}\n\n" + ("" if args.list else f"{summarise(g)}\n\n") + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
         print(text)
+        if args.new:
+            seen = (seen + [s.link for s in g])[-5000:]
+            SEEN.write_text(json.dumps(seen), encoding="utf-8")
         if args.save:  # after every story, so stopping early keeps the finished ones
             with args.save.open("a", encoding="utf-8") as file:
                 file.write(text + "\n")

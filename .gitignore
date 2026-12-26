@@ -5,3 +5,4 @@ __pycache__/
 deck.json
 expenses.csv
 .search-cache.json
+seen.json
