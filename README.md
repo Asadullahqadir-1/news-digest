@@ -25,6 +25,8 @@ python digest.py https://example.com/feed.xml --new           # only what you ha
 
 Add `--save today.md` to keep the digest in a new file.
 
+`--sources 2` keeps only events that at least two of your feeds report.
+
 `--hours` is optional. It leaves out older stories. A story without a date is kept.
 
 To use the same feeds every day, put them in a file, one on each line, and run

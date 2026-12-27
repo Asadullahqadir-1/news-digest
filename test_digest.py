@@ -123,3 +123,15 @@ def test_topics_can_be_left_out():
     assert [s.title for s in digest.without(stories, "football, snow")] == ["Footballers strike", "Rain in Lahore"]
     with pytest.raises(ValueError, match="at least one word"):
         digest.without(stories, " , ")
+
+
+def test_only_events_with_enough_sources(monkeypatch, capsys):
+    feeds = {"a": [story("Big storm hits Karachi", "a"), story("Local cat rescued", "a")], "b": [story("Storm hits Karachi", "b")]}
+    monkeypatch.setattr(digest, "fetch", lambda url: feeds[url])
+    monkeypatch.setattr(sys, "argv", ["digest.py", "a", "b", "--list", "--sources", "2"])
+    digest.main()
+    out = capsys.readouterr().out
+    assert "Big storm" in out and "cat" not in out
+    monkeypatch.setattr(sys, "argv", ["digest.py", "a", "b", "--list", "--sources", "3"])
+    with pytest.raises(ValueError, match="reported by 3 sources"):
+        digest.main()
