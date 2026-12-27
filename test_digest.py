@@ -160,3 +160,14 @@ def test_age_in_words():
     ages = [digest.age(datetime(2026, 1, *t, tzinfo=timezone.utc), now) for t in ((10, 11, 59, 30), (10, 11, 59), (10, 9), (9, 11), (1, 12), (11, 0))]
     assert ages == ["just now", "1 minute ago", "3 hours ago", "1 day ago", "9 days ago", "just now"]
     assert digest.age(None, now) == ""
+
+
+def test_feeds_from_another_reader(tmp_path):
+    file = tmp_path / "f.opml"
+    file.write_text('<opml version="2.0"><body><outline text="News"><outline type="rss" xmlUrl="https://a.example/rss"/>'
+                    '<outline xmlUrl="https://b.example/rss "/></outline><outline xmlUrl="https://a.example/rss"/></body></opml>')
+    assert digest.read_opml(file) == ["https://a.example/rss", "https://b.example/rss"]
+    for text, message in (("<opml/>", "no feeds"), ("hello", "not an OPML")):
+        file.write_text(text)
+        with pytest.raises(ValueError, match=message):
+            digest.read_opml(file)

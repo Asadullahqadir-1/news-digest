@@ -154,6 +154,18 @@ def without(stories: list[Story], words: str) -> list[Story]:
     return [s for s in stories if id(s) not in unwanted]
 
 
+def read_opml(path: Path) -> list[str]:
+    """The feeds in an .opml file, which nearly every feed reader can export."""
+    try:
+        nodes = ElementTree.fromstring(path.read_bytes()).iter("outline")
+        found = [url.strip() for node in nodes if (url := node.get("xmlUrl"))]
+    except ElementTree.ParseError:
+        raise ValueError(f"{path} is not an OPML file.") from None
+    if not found:
+        raise ValueError(f"{path} lists no feeds.")
+    return list(dict.fromkeys(found))
+
+
 def read_seen(path: Path) -> list[str]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -175,7 +187,8 @@ class FeedParser(argparse.ArgumentParser):
 
 def main():
     options = FeedParser(description="Sum up the news from RSS and Atom feeds.", fromfile_prefix_chars="@")
-    options.add_argument("feeds", nargs="+")
+    options.add_argument("feeds", nargs="*")
+    options.add_argument("--opml", type=Path, help="also read the feeds in this file, exported by another feed reader")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
     options.add_argument("--about", help="only stories with one of these words, separated by commas")
     options.add_argument("--not", dest="without", help="leave out stories with one of these words, separated by commas")
@@ -185,12 +198,15 @@ def main():
     options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
+    feeds = args.feeds + (read_opml(args.opml) if args.opml else [])
+    if not feeds:
+        options.error("give the address of at least one feed")
     if args.top < 1:
         raise ValueError("--top must be 1 or more.")
     if args.save and args.save.exists():
         raise ValueError(f"{args.save} already exists. Choose another name.")
     stories = []
-    for url in args.feeds:
+    for url in feeds:
         try:
             stories += fetch(url)[:30]
         except (httpx.HTTPError, httpx.InvalidURL, ElementTree.ParseError, ValueError) as e:

@@ -34,6 +34,8 @@ Add `--save today.md` to keep the digest in a new file.
 To use the same feeds every day, put them in a file, one on each line, and run
 `python digest.py @feeds.txt`. Lines that start with `#` are notes. In PowerShell, write `"@feeds.txt"`.
 
+To bring your feeds from another reader, export them there as OPML and add `--opml feeds.opml`.
+
 ## How it works
 
 1. RSS, Atom and JSON feeds are downloaded and read safely.
