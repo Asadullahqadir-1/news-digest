@@ -36,7 +36,7 @@ To use the same feeds every day, put them in a file, one on each line, and run
 
 ## How it works
 
-1. RSS and Atom feeds are downloaded and read safely.
+1. RSS, Atom and JSON feeds are downloaded and read safely.
 2. Stories with similar titles are grouped by code.
 3. Events covered by the most sources come first.
 4. The model sums up each group in two sentences, with links to every source.

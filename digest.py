@@ -82,6 +82,19 @@ def parse(xml: bytes, source: str) -> list[Story]:
     return stories
 
 
+def parse_json(body: bytes, source: str) -> list[Story]:
+    """JSON Feed, which some blogs offer instead of RSS: https://www.jsonfeed.org"""
+    data, stories = json.loads(body), []
+    items = data.get("items") if isinstance(data, dict) else None
+    for item in items if isinstance(items, list) else []:
+        text = lambda key: item[key] if isinstance(item.get(key), str) else ""
+        title, link = clean(text("title")), text("url").strip()
+        if title and urlsplit(link).scheme in ("http", "https"):
+            about_it = clean(text("summary") or text("content_text") or text("content_html"))
+            stories.append(Story(title, plain_link(link), about_it[:600], source, when(text("date_published"))))
+    return stories
+
+
 def fetch(url: str) -> list[Story]:
     with httpx.stream("GET", url, timeout=20, follow_redirects=True, headers={"User-Agent": "news-digest/1.0"}) as r:
         r.raise_for_status()
@@ -90,7 +103,8 @@ def fetch(url: str) -> list[Story]:
             body += part
             if len(body) > MAX_BYTES:
                 raise ValueError("feed is too large")
-    return parse(body, urlsplit(url).hostname or url)
+    read = parse_json if body.lstrip(b"\xef\xbb\xbf \r\n\t").startswith(b"{") else parse
+    return read(body, urlsplit(url).hostname or url)
 
 
 def keywords(title: str) -> set[str]:

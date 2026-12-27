@@ -145,3 +145,11 @@ def test_the_number_of_events_can_be_chosen(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["digest.py", "a", "--top", "0"])
     with pytest.raises(ValueError, match="1 or more"):
         digest.main()
+
+
+def test_json_feeds():
+    feed = b"""{"version": "https://jsonfeed.org/version/1.1", "items": [
+        {"title": "Hello", "url": "https://c.example/1?utm_source=x", "content_html": "<p>Some <b>text</b></p>", "date_published": "2026-01-05T10:00:00Z"},
+        {"title": "Bad", "url": "javascript:alert(1)"}, {"title": 5, "url": "https://c.example/2"}]}"""
+    assert digest.parse_json(feed, "c") == [Story("Hello", "https://c.example/1", "Some text", "c", datetime(2026, 1, 5, 10, tzinfo=timezone.utc))]
+    assert digest.parse_json(b'{"items": null}', "c") == []
