@@ -155,9 +155,12 @@ def main():
     options.add_argument("--not", dest="without", help="leave out stories with one of these words, separated by commas")
     options.add_argument("--new", action="store_true", help="leave out stories that an earlier --new showed")
     options.add_argument("--sources", type=int, default=1, help="only events that at least so many sources report")
+    options.add_argument("--top", type=int, default=10, help="show at most so many events (10 if left out)")
     options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
     args = options.parse_args()
+    if args.top < 1:
+        raise ValueError("--top must be 1 or more.")
     if args.save and args.save.exists():
         raise ValueError(f"{args.save} already exists. Choose another name.")
     stories = []
@@ -179,7 +182,7 @@ def main():
     groups = [g for g in group(stories) if len({s.source for s in g}) >= args.sources]
     if not groups:
         raise ValueError(f"No event is reported by {args.sources} sources.")
-    for g in groups[:10]:
+    for g in groups[:args.top]:
         text = f"## {g[0].title}\n\n" + ("" if args.list else f"{summarise(g)}\n\n") + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
         print(text)
         if args.new:

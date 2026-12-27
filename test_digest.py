@@ -135,3 +135,13 @@ def test_only_events_with_enough_sources(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["digest.py", "a", "b", "--list", "--sources", "3"])
     with pytest.raises(ValueError, match="reported by 3 sources"):
         digest.main()
+
+
+def test_the_number_of_events_can_be_chosen(monkeypatch, capsys):
+    monkeypatch.setattr(digest, "fetch", lambda url: [story(t) for t in ("Rain today", "New bridge", "Bread prices")])
+    monkeypatch.setattr(sys, "argv", ["digest.py", "a", "--list", "--top", "2"])
+    digest.main()
+    assert capsys.readouterr().out.count("## ") == 2
+    monkeypatch.setattr(sys, "argv", ["digest.py", "a", "--top", "0"])
+    with pytest.raises(ValueError, match="1 or more"):
+        digest.main()
