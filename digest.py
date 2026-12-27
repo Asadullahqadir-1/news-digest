@@ -56,6 +56,18 @@ def recent(stories: list["Story"], hours: float, now: datetime) -> list["Story"]
     return [s for s in stories if s.published is None or s.published >= now - timedelta(hours=hours)]
 
 
+def age(published: datetime | None, now: datetime) -> str:
+    """How long ago, in words. Empty if the feed gives no date."""
+    if published is None:
+        return ""
+    minutes = max(0, int((now - published).total_seconds() // 60))
+    for size, name in ((1440, "day"), (60, "hour"), (1, "minute")):
+        if minutes >= size:
+            count = minutes // size
+            return f"{count} {name}{'' if count == 1 else 's'} ago"
+    return "just now"
+
+
 def clean(text: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(text or ""))).split())
 
@@ -197,7 +209,8 @@ def main():
     if not groups:
         raise ValueError(f"No event is reported by {args.sources} sources.")
     for g in groups[:args.top]:
-        text = f"## {g[0].title}\n\n" + ("" if args.list else f"{summarise(g)}\n\n") + "\n".join(f"- {s.source}: {s.link}" for s in g) + "\n"
+        text = f"## {g[0].title}\n\n" + ("" if args.list else f"{summarise(g)}\n\n") + "\n".join(
+            f"- {s.source}: {s.link}" + (f" ({old})" if (old := age(s.published, datetime.now(timezone.utc))) else "") for s in g) + "\n"
         print(text)
         if args.new:
             seen = (seen + [s.link for s in g])[-5000:]

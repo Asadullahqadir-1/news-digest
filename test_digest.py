@@ -153,3 +153,10 @@ def test_json_feeds():
         {"title": "Bad", "url": "javascript:alert(1)"}, {"title": 5, "url": "https://c.example/2"}]}"""
     assert digest.parse_json(feed, "c") == [Story("Hello", "https://c.example/1", "Some text", "c", datetime(2026, 1, 5, 10, tzinfo=timezone.utc))]
     assert digest.parse_json(b'{"items": null}', "c") == []
+
+
+def test_age_in_words():
+    now = datetime(2026, 1, 10, 12, tzinfo=timezone.utc)
+    ages = [digest.age(datetime(2026, 1, *t, tzinfo=timezone.utc), now) for t in ((10, 11, 59, 30), (10, 11, 59), (10, 9), (9, 11), (1, 12), (11, 0))]
+    assert ages == ["just now", "1 minute ago", "3 hours ago", "1 day ago", "9 days ago", "just now"]
+    assert digest.age(None, now) == ""
