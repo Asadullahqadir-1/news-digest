@@ -19,6 +19,7 @@ pip install -r requirements.txt
 python digest.py https://example.com/feed.xml https://example.org/rss --hours 24
 python digest.py https://example.com/feed.xml --list          # headlines only, no model needed
 python digest.py https://example.com/feed.xml --about "cricket, Lahore"
+python digest.py https://example.com/feed.xml --not "football, horoscope"
 python digest.py https://example.com/feed.xml --new           # only what you have not seen yet
 ```
 

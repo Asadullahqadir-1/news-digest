@@ -1,4 +1,4 @@
-"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24] [--about cricket] [--new]
+"""Usage: python digest.py https://example.com/feed.xml [more feeds ...] [--hours 24] [--about cricket] [--not football] [--new]
        python digest.py https://example.com/feed.xml --list      only the headlines, no model needed
        python digest.py @feeds.txt         reads the addresses from a file, one on each line"""
 import argparse
@@ -117,9 +117,15 @@ def about(stories: list[Story], words: str) -> list[Story]:
     """Stories that mention at least one of the words, as whole words. Commas separate them: "cricket, Lahore Qalandars"."""
     wanted = [re.escape(" ".join(w.split())) for w in words.split(",") if w.strip()]
     if not wanted:
-        raise ValueError("--about needs at least one word.")
+        raise ValueError("--about and --not need at least one word.")
     pattern = re.compile(rf"(?<!\w)(?:{'|'.join(wanted)})(?!\w)", re.IGNORECASE)
     return [s for s in stories if pattern.search(f"{s.title}\n{s.text}")]
+
+
+def without(stories: list[Story], words: str) -> list[Story]:
+    """The opposite of about()."""
+    unwanted = [id(s) for s in about(stories, words)]
+    return [s for s in stories if id(s) not in unwanted]
 
 
 def read_seen(path: Path) -> list[str]:
@@ -146,6 +152,7 @@ def main():
     options.add_argument("feeds", nargs="+")
     options.add_argument("--hours", type=float, help="only stories from the last so many hours")
     options.add_argument("--about", help="only stories with one of these words, separated by commas")
+    options.add_argument("--not", dest="without", help="leave out stories with one of these words, separated by commas")
     options.add_argument("--new", action="store_true", help="leave out stories that an earlier --new showed")
     options.add_argument("--list", action="store_true", help="show the grouped headlines without summing them up")
     options.add_argument("--save", type=Path, help="write the digest to a new file, such as today.md")
@@ -162,6 +169,8 @@ def main():
         stories = recent(stories, args.hours, datetime.now(timezone.utc))
     if args.about is not None:
         stories = about(stories, args.about)
+    if args.without is not None:
+        stories = without(stories, args.without)
     seen = read_seen(SEEN) if args.new else []
     stories = [s for s in stories if s.link not in seen]
     if not stories:

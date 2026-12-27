@@ -116,3 +116,10 @@ def test_new_leaves_out_what_was_shown_before(tmp_path, monkeypatch, capsys):
     assert "Chess" in out and "Rain" not in out
     with pytest.raises(ValueError, match="No stories"):
         digest.main()
+
+
+def test_topics_can_be_left_out():
+    stories = [story("Football final"), story("Footballers strike"), story("Rain in Lahore")]
+    assert [s.title for s in digest.without(stories, "football, snow")] == ["Footballers strike", "Rain in Lahore"]
+    with pytest.raises(ValueError, match="at least one word"):
+        digest.without(stories, " , ")
