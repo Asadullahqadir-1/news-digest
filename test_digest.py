@@ -177,3 +177,13 @@ def test_the_title_of_a_picture_is_not_the_headline():
     feed = b"""<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><media:title>Photo: Reuters</media:title>
 <title>Rain in Lahore</title><media:description>Streets under water</media:description><link>https://a.example/1</link></item></channel></rss>"""
     assert parse(feed, "a") == [Story("Rain in Lahore", "https://a.example/1", "Streets under water", "a")]
+
+
+def test_web_page_escapes_what_feeds_say(tmp_path, monkeypatch):
+    stories = [story("<script>x</script> & more", "a", "https://a.example/?a=1&b=2"), story("Quiet day in Multan", "b")]
+    monkeypatch.setattr(digest, "fetch", lambda url: stories)
+    monkeypatch.setattr(sys, "argv", ["digest.py", "https://a.example", "--list", "--save", str(tmp_path / "d.html")])
+    digest.main()
+    page = (tmp_path / "d.html").read_text(encoding="utf-8")
+    assert page.count("<!DOCTYPE html>") == 1 and page.count("<h2>") == 2
+    assert "<script>" not in page and 'href="https://a.example/?a=1&amp;b=2"' in page

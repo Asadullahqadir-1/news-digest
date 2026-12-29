@@ -26,7 +26,7 @@ python digest.py https://example.com/feed.xml --not "football, horoscope"
 python digest.py https://example.com/feed.xml --new           # only what you have not seen yet
 ```
 
-Add `--save today.md` to keep the digest in a new file.
+Add `--save today.md` to keep the digest in a new file, or `--save today.html` for a web page.
 
 `--sources 2` keeps only events that at least two of your feeds report.
 
