@@ -78,14 +78,16 @@ def parse(xml: bytes, source: str) -> list[Story]:
     for node in ElementTree.fromstring(xml).iter():
         if node.tag.split("}")[-1] not in ("item", "entry"):
             continue
-        fields = {}
+        fields, extra = {}, {}
         for child in node:
             name = child.tag.split("}")[-1]
             if name == "link" and child.get("href"):
                 if child.get("rel", "alternate") == "alternate":
                     fields["link"] = child.get("href")
             else:
-                fields.setdefault(name, "".join(child.itertext()))
+                # Tags for pictures and podcasts have the same names, so they count only if the story has none of its own
+                (extra if "/mrss" in child.tag or "itunes" in child.tag else fields).setdefault(name, "".join(child.itertext()))
+        fields = {**extra, **fields}
         title, link = clean(fields.get("title")), (fields.get("link") or "").strip()
         if title and urlsplit(link).scheme in ("http", "https"):
             text = clean(fields.get("description") or fields.get("summary") or fields.get("content"))

@@ -171,3 +171,9 @@ def test_feeds_from_another_reader(tmp_path):
         file.write_text(text)
         with pytest.raises(ValueError, match=message):
             digest.read_opml(file)
+
+
+def test_the_title_of_a_picture_is_not_the_headline():
+    feed = b"""<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><media:title>Photo: Reuters</media:title>
+<title>Rain in Lahore</title><media:description>Streets under water</media:description><link>https://a.example/1</link></item></channel></rss>"""
+    assert parse(feed, "a") == [Story("Rain in Lahore", "https://a.example/1", "Streets under water", "a")]
